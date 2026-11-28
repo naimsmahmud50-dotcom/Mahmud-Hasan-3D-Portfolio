@@ -17,6 +17,18 @@
   // When true, the enter button is automatically bypassed for instant entry.
   // =========================================================================
   const MH_BYPASS_INITIAL_ENTER_SCREEN = true;
+  if (typeof window !== 'undefined') {
+    window.__mhBypassLoader = MH_BYPASS_INITIAL_ENTER_SCREEN;
+    if (MH_BYPASS_INITIAL_ENTER_SCREEN && typeof document !== 'undefined') {
+      document.documentElement.classList.add('mh-bypass-loader');
+      const keepBypassClass = setInterval(() => {
+        if (!document.documentElement.classList.contains('mh-bypass-loader')) {
+          document.documentElement.classList.add('mh-bypass-loader');
+        }
+      }, 50);
+      setTimeout(() => clearInterval(keepBypassClass), 10000);
+    }
+  }
 
   // Anti-Stall Cache Sanitation: Prevents outdated cache files & broken storage from freezing the 3D engine
   (function setupCacheSanitation() {
@@ -1289,24 +1301,31 @@
         if (d) d.value = 1;
         if (m) {
           if (m.spot) {
-            m.spot.intensity = (y && y.spotIntensity != null) ? y.spotIntensity : 314;
-            if (y && y.spotAngle != null) m.spot.angle = y.spotAngle;
+            m.spot.intensity = 480;
+            m.spot.distance = 25;
+            m.spot.angle = 0.38;
+            if (m.spot.layers && typeof m.spot.layers.enableAll === 'function') {
+              m.spot.layers.enableAll();
+            }
           }
           if (m.directional) {
-            m.directional.intensity = (y && y.directionalIntensity != null) ? y.directionalIntensity : 2.6;
+            m.directional.intensity = 3.8;
+            if (m.directional.layers && typeof m.directional.layers.enableAll === 'function') {
+              m.directional.layers.enableAll();
+            }
           }
           if (m.fog) {
-            m.fog.density = (y && y.fogDensity != null) ? y.fogDensity : 0.05;
+            m.fog.density = 0.022;
           }
           if (m.volumetric) {
-            if (y && y.volOpacity != null && m.volumetric.opacity) m.volumetric.opacity.value = y.volOpacity;
-            if (y && y.volEmissive != null && m.volumetric.emissiveIntensity) m.volumetric.emissiveIntensity.value = y.volEmissive;
+            if (m.volumetric.opacity) m.volumetric.opacity.value = 0.8;
+            if (m.volumetric.emissiveIntensity) m.volumetric.emissiveIntensity.value = 1.0;
           }
           if (m.beamDust && y && y.beamDustReveal != null && m.beamDust.reveal) {
             m.beamDust.reveal.value = y.beamDustReveal;
           }
           if (m.waterGlow) {
-            if (y && y.glowIntensity != null && m.waterGlow.glowIntensity) m.waterGlow.glowIntensity.value = y.glowIntensity;
+            if (m.waterGlow.glowIntensity) m.waterGlow.glowIntensity.value = 1.2;
             if (y && y.glowRadius != null && m.waterGlow.glowRadius) m.waterGlow.glowRadius.value = y.glowRadius;
           }
           if (m.drift && m.drift.position) {
@@ -1319,7 +1338,22 @@
       }
       if (window.__mhScenes) {
         if (window.__mhScenes.landing && window.__mhScenes.landing.scene) {
-          window.__mhScenes.landing.scene.visible = true;
+          const ls = window.__mhScenes.landing.scene;
+          ls.visible = true;
+          if (ls.environmentIntensity != null) ls.environmentIntensity = 0.85;
+          if (ls.fog) ls.fog.density = 0.022;
+          ls.traverse(o => {
+            if (o.isLight) {
+              if (typeof o.layers?.enableAll === 'function') o.layers.enableAll();
+              if (o.type === 'SpotLight') {
+                o.intensity = 480;
+                o.distance = 25;
+                o.angle = 0.38;
+              } else if (o.type === 'DirectionalLight') {
+                o.intensity = 3.8;
+              }
+            }
+          });
         }
         if (window.__mhScenes.projects && window.__mhScenes.projects.scene) {
           window.__mhScenes.projects.scene.visible = false;
@@ -1481,32 +1515,35 @@
         let homeAttempts = 0;
         const autoEnterHome = setInterval(() => {
           homeAttempts++;
-          if (window.__mhScrollLockStore && typeof window.__mhScrollLockStore.getState === 'function') {
-            try {
-              const s = window.__mhScrollLockStore.getState();
-              if (s && s.owners && s.owners.has('loader')) s.unlock('loader');
-            } catch (_) {}
-          }
-          if (window.__mhLoaderStore && typeof window.__mhLoaderStore.getState === 'function') {
-            try {
-              const ls = window.__mhLoaderStore.getState();
-              if (!ls.hasLoaderExitStarted && typeof ls.setLoaderExitStarted === 'function') ls.setLoaderExitStarted(true);
-              if (!ls.hasLoaderUnmounted && typeof ls.setLoaderUnmounted === 'function') ls.setLoaderUnmounted(true);
-              if (!ls.isExperienceInteractive && typeof ls.setExperienceInteractive === 'function') ls.setExperienceInteractive(true);
-              if (!ls.hasArrivalSceneRevealed && typeof ls.setArrivalSceneRevealed === 'function') ls.setArrivalSceneRevealed(true);
-            } catch (_) {}
-          }
-          const cta = document.querySelector('button[data-testid="loader-enter"], .y9w63G_cta');
-          if (cta) {
-            cta.disabled = false;
-            cta.removeAttribute('disabled');
-            try { cta.click(); } catch (_) {}
+          const cv = document.querySelector('canvas');
+          if (cv) {
+            if (window.__mhScrollLockStore && typeof window.__mhScrollLockStore.getState === 'function') {
+              try {
+                const s = window.__mhScrollLockStore.getState();
+                if (s && s.owners && s.owners.has('loader')) s.unlock('loader');
+              } catch (_) {}
+            }
+            if (window.__mhLoaderStore && typeof window.__mhLoaderStore.getState === 'function') {
+              try {
+                const ls = window.__mhLoaderStore.getState();
+                if (!ls.hasLoaderExitStarted && typeof ls.setLoaderExitStarted === 'function') ls.setLoaderExitStarted(true);
+                if (!ls.hasLoaderUnmounted && typeof ls.setLoaderUnmounted === 'function') ls.setLoaderUnmounted(true);
+                if (!ls.isExperienceInteractive && typeof ls.setExperienceInteractive === 'function') ls.setExperienceInteractive(true);
+                if (!ls.hasArrivalSceneRevealed && typeof ls.setArrivalSceneRevealed === 'function') ls.setArrivalSceneRevealed(true);
+              } catch (_) {}
+            }
+            const cta = document.querySelector('button[data-testid="loader-enter"], .y9w63G_cta');
+            if (cta) {
+              cta.disabled = false;
+              cta.removeAttribute('disabled');
+              try { cta.click(); } catch (_) {}
+            }
           }
           forceInstantLandingReveal();
-          if (homeAttempts >= 12) {
+          if (homeAttempts >= 25) {
             clearInterval(autoEnterHome);
           }
-        }, 60);
+        }, 80);
       }
     } catch (err) {
       console.warn('Glide handler notice:', err);
@@ -2801,13 +2838,17 @@
     setTimeout(() => clearInterval(unlockTimer), 16000);
 
     // Landing illumination guard: stop interval once fully revealed
+    let landingIlluminationCycles = 0;
     const revealLandingInterval = setInterval(() => {
       if (window.scrollY < 100) {
         forceInstantLandingReveal();
         const ctx = window.__mhLandingContext;
         const landingScene = window.__mhScenes?.landing?.scene;
-        if (ctx && ctx.h && ctx.h.value >= 1 && landingScene && landingScene.visible) {
-          clearInterval(revealLandingInterval);
+        if (ctx && ctx.h && ctx.h.value >= 1 && ctx.d && ctx.d.value >= 1 && landingScene && landingScene.visible) {
+          landingIlluminationCycles++;
+          if (landingIlluminationCycles > 30) {
+            clearInterval(revealLandingInterval);
+          }
         }
       } else {
         clearInterval(revealLandingInterval);

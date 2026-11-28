@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const ARTIFACTS_DIR = '/home/mahmud-hasan/.gemini/antigravity/brain/e6bc3d1f-e2b2-4748-b4d5-000419591376';
+const ARTIFACTS_DIR = '/tmp';
 
 async function testColdVisit() {
   console.log('Testing fresh cold visit via Chrome CDP...');
