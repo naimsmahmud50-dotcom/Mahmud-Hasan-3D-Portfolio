@@ -19,15 +19,6 @@
   const MH_BYPASS_INITIAL_ENTER_SCREEN = true;
   if (typeof window !== 'undefined') {
     window.__mhBypassLoader = MH_BYPASS_INITIAL_ENTER_SCREEN;
-    if (MH_BYPASS_INITIAL_ENTER_SCREEN && typeof document !== 'undefined') {
-      document.documentElement.classList.add('mh-bypass-loader');
-      const keepBypassClass = setInterval(() => {
-        if (!document.documentElement.classList.contains('mh-bypass-loader')) {
-          document.documentElement.classList.add('mh-bypass-loader');
-        }
-      }, 50);
-      setTimeout(() => clearInterval(keepBypassClass), 10000);
-    }
   }
 
   // Anti-Stall Cache Sanitation: Prevents outdated cache files & broken storage from freezing the 3D engine
