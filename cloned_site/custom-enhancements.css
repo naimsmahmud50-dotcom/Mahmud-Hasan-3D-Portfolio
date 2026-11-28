@@ -2670,5 +2670,67 @@ html[data-mh-glide] .y9w63G_loaderContainer {
   transform: translateY(-1px) !important;
 }
 
+/* ==========================================================================
+   MAHMUD HASAN — ZERO BLACK VOID AMBIENT 3D NATURE BACKDROP
+   ========================================================================== */
+
+#scene1 {
+  background: 
+    radial-gradient(ellipse 75% 55% at 50% 28%, rgba(34, 115, 82, 0.48) 0%, rgba(18, 62, 42, 0.3) 40%, transparent 75%),
+    radial-gradient(ellipse 55% 40% at 50% 65%, rgba(0, 225, 185, 0.2) 0%, rgba(12, 58, 42, 0.15) 35%, transparent 70%),
+    linear-gradient(180deg, #09130e 0%, #0e2017 28%, #142a1f 52%, #0d1912 80%, #070c09 100%) !important;
+}
+
+#mh-ambient-nature-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  background: 
+    radial-gradient(ellipse 80% 60% at 50% 28%, rgba(36, 120, 85, 0.5) 0%, rgba(18, 64, 44, 0.32) 42%, transparent 75%),
+    radial-gradient(ellipse 55% 40% at 50% 66%, rgba(0, 229, 185, 0.22) 0%, rgba(14, 62, 45, 0.16) 38%, transparent 70%),
+    linear-gradient(180deg, #09130e 0%, #0e2017 28%, #142a1f 52%, #0d1912 80%, #070c09 100%) !important;
+  transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  opacity: 1;
+}
+
+#mh-ambient-nature-backdrop::before {
+  content: '';
+  position: absolute;
+  top: -15%;
+  left: 15%;
+  right: 15%;
+  height: 80%;
+  background: radial-gradient(ellipse 65% 85% at 50% 0%, rgba(56, 175, 122, 0.24) 0%, rgba(28, 115, 78, 0.14) 45%, transparent 75%);
+  filter: blur(45px);
+  pointer-events: none;
+  animation: mhAtmospherePulse 7s ease-in-out infinite alternate;
+}
+
+#mh-ambient-nature-backdrop::after {
+  content: '';
+  position: absolute;
+  bottom: 6%;
+  left: 25%;
+  right: 25%;
+  height: 30%;
+  background: radial-gradient(ellipse 70% 50% at 50% 60%, rgba(0, 229, 255, 0.14) 0%, rgba(0, 255, 136, 0.09) 45%, transparent 75%);
+  filter: blur(35px);
+  pointer-events: none;
+  animation: mhWaterShimmer 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes mhAtmospherePulse {
+  0% { opacity: 0.65; transform: scaleY(0.94); }
+  100% { opacity: 1; transform: scaleY(1.06); }
+}
+
+@keyframes mhWaterShimmer {
+  0% { opacity: 0.6; transform: scale(0.95); }
+  100% { opacity: 0.95; transform: scale(1.05); }
+}
+
+
 
 

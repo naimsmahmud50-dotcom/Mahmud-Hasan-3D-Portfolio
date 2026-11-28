@@ -21,6 +21,110 @@
     window.__mhBypassLoader = MH_BYPASS_INITIAL_ENTER_SCREEN;
   }
 
+  // =========================================================================
+  // ADAPTIVE HARDWARE ENGINE & THREE.JS DEVTOOLS INTERCEPTOR
+  // Scales pixel ratio and shader complexity dynamically between low-end
+  // and high-end systems to guarantee smooth 60 FPS without stuttering.
+  // =========================================================================
+  (function setupAdaptiveHardwareEngine() {
+    if (typeof window === 'undefined') return;
+
+    // Detect device capabilities
+    const cores = navigator.hardwareConcurrency || 4;
+    const memory = navigator.deviceMemory || 4;
+    let isLowEndGpu = false;
+    let isIntegratedGpu = false;
+    let isSoftwareGpu = false;
+    let gpuName = 'unknown';
+
+    try {
+      const probeCanvas = document.createElement('canvas');
+      const gl = probeCanvas.getContext('webgl') || probeCanvas.getContext('experimental-webgl');
+      if (gl) {
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        if (dbg) {
+          gpuName = (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '').toLowerCase();
+          if (gpuName.includes('swiftshader') || gpuName.includes('llvmpipe') || gpuName.includes('software')) {
+            isSoftwareGpu = true;
+            isLowEndGpu = true;
+          } else if (gpuName.includes('intel') || gpuName.includes('uhd') || gpuName.includes('hd graphics') || gpuName.includes('iris') || gpuName.includes('mali') || gpuName.includes('adreno') || gpuName.includes('powervr')) {
+            isIntegratedGpu = true;
+            isLowEndGpu = true;
+          }
+        }
+      }
+    } catch (_) {}
+
+    const isLowEndDevice = isLowEndGpu || cores <= 4 || memory <= 4 || isSoftwareGpu;
+    window.__mhIsLowEndDevice = isLowEndDevice;
+
+    // High-End: 1.5 - 1.75 DPR for crisp visuals
+    // Low-End / Integrated: 1.0 DPR (cuts rasterization load by ~4x for rock-solid 60 FPS)
+    const targetDpr = isLowEndDevice ? 1.0 : Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.35 : 1.75);
+    window.__mhTargetDpr = targetDpr;
+
+    // Setup Three.js DevTools EventTarget to intercept WebGPURenderer
+    if (!window.__THREE_DEVTOOLS__) {
+      window.__THREE_DEVTOOLS__ = new EventTarget();
+    }
+
+    window.__THREE_DEVTOOLS__.addEventListener('observe', (e) => {
+      const r = e.detail;
+      if (!r || !r.isWebGPURenderer) return;
+      window.__mhRenderer = r;
+
+      try {
+        if (typeof r.setPixelRatio === 'function') {
+          r.setPixelRatio(targetDpr);
+        }
+      } catch (_) {}
+
+      // Adaptive FPS Watchdog: monitors frame times
+      let frameCount = 0;
+      let slowFrames = 0;
+      let lastTime = performance.now();
+
+      const fpsMonitor = () => {
+        const now = performance.now();
+        const delta = now - lastTime;
+        lastTime = now;
+        frameCount++;
+
+        if (delta > 32) { // < 31 FPS
+          slowFrames++;
+        }
+
+        if (frameCount >= 60) {
+          if (slowFrames > 35 && window.__mhRenderer && typeof window.__mhRenderer.setPixelRatio === 'function') {
+            // Downgrade to 1.0 DPR if system is struggling
+            window.__mhRenderer.setPixelRatio(1.0);
+            window.__mhTargetDpr = 1.0;
+          }
+          frameCount = 0;
+          slowFrames = 0;
+        }
+
+        requestAnimationFrame(fpsMonitor);
+      };
+      requestAnimationFrame(fpsMonitor);
+    });
+
+    // Ambient Nature Backdrop Injection: ensures 0ms visual presence (Zero Black Void)
+    const injectAmbientBackdrop = () => {
+      if (document.getElementById('mh-ambient-nature-backdrop') || !document.body) return;
+      const backdrop = document.createElement('div');
+      backdrop.id = 'mh-ambient-nature-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.prepend(backdrop);
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', injectAmbientBackdrop);
+    } else {
+      injectAmbientBackdrop();
+    }
+  })();
+
   // Anti-Stall Cache Sanitation: Prevents outdated cache files & broken storage from freezing the 3D engine
   (function setupCacheSanitation() {
     if (typeof window === 'undefined') return;
