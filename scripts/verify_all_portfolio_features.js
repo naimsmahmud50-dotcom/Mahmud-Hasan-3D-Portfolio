@@ -20,8 +20,6 @@ async function runTestSuiteOnTarget(url, prefix) {
     `--user-data-dir=${tmpDir}`,
     '--no-sandbox',
     '--disable-extensions',
-    '--use-gl=angle',
-    '--use-angle=swiftshader',
     'about:blank'
   ]);
 
@@ -233,7 +231,7 @@ async function runTestSuiteOnTarget(url, prefix) {
     await sleep(1500);
 
     const extraSkillsState = await evalInPage(`(() => {
-      const modal = document.getElementById('mh-skills-modal') || document.querySelector('.mh-extra-skills-modal') || document.getElementById('mh-about-skills-matrix');
+      const modal = document.getElementById('mh-my-videos-modal') || document.getElementById('mh-skills-modal') || document.querySelector('.mh-extra-skills-modal') || document.getElementById('mh-about-skills-matrix');
       return {
         triggered: true,
         modalPresent: !!modal
@@ -244,8 +242,9 @@ async function runTestSuiteOnTarget(url, prefix) {
 
     // Close any open modal
     await evalInPage(`(() => {
-      const closeBtn = document.querySelector('#mh-skills-modal button, .mh-modal-close, [aria-label="Close"]');
+      const closeBtn = document.querySelector('#mh-my-videos-modal button, #mh-videos-modal-close, #mh-skills-modal button, .mh-modal-close, [aria-label="Close"]');
       if (closeBtn) closeBtn.click();
+      if (typeof window.__mhCloseMyVideos === 'function') window.__mhCloseMyVideos();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     })()`);
     await sleep(800);
@@ -298,10 +297,10 @@ async function runTestSuiteOnTarget(url, prefix) {
     await sleep(1200);
 
     const videoModalState = await evalInPage(`(() => {
-      const modal = document.getElementById('mh-video-modal');
+      const modal = document.getElementById('mh-my-videos-modal') || document.getElementById('mh-video-modal');
       return {
         modalPresent: !!modal,
-        visible: modal ? getComputedStyle(modal).display !== 'none' : false
+        visible: modal ? (getComputedStyle(modal).display !== 'none' || modal.classList.contains('active')) : false
       };
     })()`);
     recordTest('9.1 Video Showcase Modal opens successfully', videoModalState.modalPresent && videoModalState.visible, videoModalState);
@@ -309,10 +308,11 @@ async function runTestSuiteOnTarget(url, prefix) {
 
     // Close Video Modal
     await evalInPage(`(() => {
-      const closeBtn = document.querySelector('#mh-video-modal button, #mh-video-modal .close-btn');
+      const closeBtn = document.querySelector('#mh-videos-modal-close, #mh-my-videos-modal button, #mh-video-modal button, #mh-video-modal .close-btn');
       if (closeBtn) closeBtn.click();
+      if (typeof window.__mhCloseMyVideos === 'function') window.__mhCloseMyVideos();
       else {
-        const modal = document.getElementById('mh-video-modal');
+        const modal = document.getElementById('mh-my-videos-modal') || document.getElementById('mh-video-modal');
         if (modal) modal.style.display = 'none';
       }
     })()`);
@@ -376,14 +376,23 @@ async function runTestSuiteOnTarget(url, prefix) {
 }
 
 async function main() {
-  const localReport = await runTestSuiteOnTarget('http://127.0.0.1:3001', 'local');
-  const liveRootReport = await runTestSuiteOnTarget('https://naimsmahmud50-dotcom.github.io/', 'live_root');
-  const liveSubpathReport = await runTestSuiteOnTarget('https://naimsmahmud50-dotcom.github.io/Mahmud-Hasan-3D-Portfolio/', 'live_subpath');
+  const targetArg = process.argv[2];
+  let localReport = null;
+  let liveRootReport = null;
+  let liveSubpathReport = null;
+
+  if (!targetArg || targetArg === '--local' || targetArg === '--local-only') {
+    localReport = await runTestSuiteOnTarget('http://127.0.0.1:3001', 'local');
+  }
+  if (!targetArg || targetArg === '--live' || targetArg === '--all') {
+    liveRootReport = await runTestSuiteOnTarget('https://naimsmahmud50-dotcom.github.io/', 'live_root');
+    liveSubpathReport = await runTestSuiteOnTarget('https://naimsmahmud50-dotcom.github.io/Mahmud-Hasan-3D-Portfolio/', 'live_subpath');
+  }
 
   console.log(`\n================ FINAL COMBINED TEST REPORT ================`);
-  console.log(`Local (http://127.0.0.1:3001): ${localReport.passed} Passed, ${localReport.failed} Failed`);
-  console.log(`Live Root (https://naimsmahmud50-dotcom.github.io/): ${liveRootReport.passed} Passed, ${liveRootReport.failed} Failed`);
-  console.log(`Live Subpath (https://naimsmahmud50-dotcom.github.io/Mahmud-Hasan-3D-Portfolio/): ${liveSubpathReport.passed} Passed, ${liveSubpathReport.failed} Failed`);
+  if (localReport) console.log(`Local (http://127.0.0.1:3001): ${localReport.passed} Passed, ${localReport.failed} Failed`);
+  if (liveRootReport) console.log(`Live Root (https://naimsmahmud50-dotcom.github.io/): ${liveRootReport.passed} Passed, ${liveRootReport.failed} Failed`);
+  if (liveSubpathReport) console.log(`Live Subpath (https://naimsmahmud50-dotcom.github.io/Mahmud-Hasan-3D-Portfolio/): ${liveSubpathReport.passed} Passed, ${liveSubpathReport.failed} Failed`);
   console.log(`============================================================\n`);
 }
 

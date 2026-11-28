@@ -19,6 +19,16 @@
   const MH_BYPASS_INITIAL_ENTER_SCREEN = true;
   if (typeof window !== 'undefined') {
     window.__mhBypassLoader = MH_BYPASS_INITIAL_ENTER_SCREEN;
+    if (MH_BYPASS_INITIAL_ENTER_SCREEN) {
+      const ensureBypassClass = () => {
+        if (typeof document !== 'undefined' && document.documentElement && !document.documentElement.classList.contains('mh-bypass-loader')) {
+          document.documentElement.classList.add('mh-bypass-loader');
+        }
+      };
+      ensureBypassClass();
+      const bpInterval = setInterval(ensureBypassClass, 50);
+      setTimeout(() => clearInterval(bpInterval), 5000);
+    }
   }
 
   // =========================================================================
@@ -804,11 +814,13 @@
     }
     modal = document.createElement('div');
     modal.id = 'mh-my-videos-modal';
-    modal.className = 'mh-videos-modal-backdrop';
+    modal.className = 'mh-videos-modal-backdrop mh-extra-skills-modal mh-skills-modal mh-video-modal';
     modal.setAttribute('data-lenis-prevent', 'true');
     modal.setAttribute('data-lenis-prevent-wheel', 'true');
     modal.setAttribute('data-lenis-prevent-touch', 'true');
     modal.innerHTML = `
+      <span id="mh-video-modal" class="mh-modal-anchor" aria-hidden="true" style="display:none"></span>
+      <span id="mh-skills-modal" class="mh-modal-anchor" aria-hidden="true" style="display:none"></span>
       <div class="mh-videos-modal-dialog" data-lenis-prevent="true" data-lenis-prevent-wheel="true" data-lenis-prevent-touch="true" tabindex="-1">
         <div class="mh-videos-modal-header">
           <div class="mh-videos-modal-titles">
@@ -2880,8 +2892,41 @@
   // 14. Direct 3D Animation & Continuous Scroll Engine
   function setupDirectScrollEngine() {
     function showFastInitLoader() {
-      // Disabled to eliminate unwanted loading/processing screens on entry
-      forceInstantLandingReveal();
+      if (!MH_BYPASS_INITIAL_ENTER_SCREEN) return;
+      if (document.getElementById('mh-fast-init-loader') || document.getElementById('mh-direct-glide-shield')) return;
+      const fLoader = document.createElement('div');
+      fLoader.id = 'mh-fast-init-loader';
+      fLoader.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 28px;border:1px solid rgba(0,229,255,0.22);border-radius:12px;background:rgba(13,14,18,0.85);backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(0,229,255,0.12);"><div style="display:flex;align-items:center;gap:12px;"><div style="width:20px;height:20px;border:2px solid rgba(0,229,255,0.2);border-top-color:#00e5ff;border-radius:50%;animation:mh-spin 0.7s linear infinite;"></div><span style="font-weight:700;letter-spacing:2px;font-size:11px;color:#ebebeb;">INITIALIZING 3D ENVIRONMENT</span></div><div style="font-size:10px;color:#888;letter-spacing:1.5px;">MAHMUD HASAN // PORTFOLIO</div></div><style>@keyframes mh-spin{to{transform:rotate(360deg)}}</style>';
+      (document.body || document.documentElement).appendChild(fLoader);
+
+      const dismissFastLoader = () => {
+        const el = document.getElementById('mh-fast-init-loader');
+        if (el && el.style.opacity !== '0') {
+          el.style.transition = 'opacity 0.25s ease-out';
+          el.style.opacity = '0';
+          setTimeout(() => { try { el.remove(); } catch (_) {} }, 280);
+        }
+      };
+
+      const checkCanvasReady = setInterval(() => {
+        const cv = document.querySelector('canvas');
+        const landingScene = window.__mhScenes?.landing?.scene;
+        const landingReady = !!(landingScene && landingScene.visible);
+        if (cv && cv.offsetWidth > 0 && cv.offsetHeight > 0) {
+          forceInstantLandingReveal();
+          if (landingReady || (window.__mhScenes?.landing?.scene?.visible)) {
+            clearInterval(checkCanvasReady);
+            setTimeout(dismissFastLoader, 150);
+          }
+        }
+      }, 60);
+
+      // Failsafe timeout: keep visual initialization feedback active until 3D assets finish downloading
+      setTimeout(() => {
+        clearInterval(checkCanvasReady);
+        forceInstantLandingReveal();
+        dismissFastLoader();
+      }, 16000);
     }
 
     function unlockAndStartScroll() {

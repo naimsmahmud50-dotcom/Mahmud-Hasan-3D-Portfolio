@@ -14,8 +14,6 @@ async function testColdVisit() {
     `--user-data-dir=${tmpDir}`,
     '--no-sandbox',
     '--disable-extensions',
-    '--use-gl=angle',
-    '--use-angle=swiftshader',
     'about:blank'
   ]);
 

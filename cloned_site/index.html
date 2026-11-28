@@ -37,6 +37,8 @@ canvas{animation:mhCanvasFadeIn 0.35s ease-out forwards}
     if (enterScreenEnabled && !hasEntered && !hasTarget) {
       var s = document.getElementById('mh-loader-session-bypass-style');
       if (s && s.parentNode) s.parentNode.removeChild(s);
+    } else {
+      document.documentElement.classList.add('mh-bypass-loader');
     }
   } catch(e) {}
 })();
