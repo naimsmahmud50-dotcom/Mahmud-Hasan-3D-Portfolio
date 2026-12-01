@@ -2629,14 +2629,16 @@ html[data-mh-glide] .y9w63G_loaderContainer {
 #mh-fast-init-loader {
   position: fixed !important;
   inset: 0 !important;
-  background: radial-gradient(circle at center, #111318 0%, #08090c 100%) !important;
+  background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(20, 70, 48, 0.92) 0%, rgba(10, 36, 25, 0.94) 45%, rgba(6, 18, 13, 0.96) 100%) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
   z-index: 99999 !important;
   pointer-events: none !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  transition: opacity 0.3s ease-out !important;
+  transition: opacity 0.35s ease-out !important;
 }
 
 @keyframes mh-spin {
@@ -2674,10 +2676,10 @@ html[data-mh-glide] .y9w63G_loaderContainer {
    MAHMUD HASAN — ZERO BLACK VOID AMBIENT 3D NATURE BACKDROP
    ========================================================================== */
 
-#scene1 {
+html, body, main.r4ewHq_main, #scene1 {
   background: 
-    radial-gradient(ellipse 75% 55% at 50% 28%, rgba(34, 115, 82, 0.48) 0%, rgba(18, 62, 42, 0.3) 40%, transparent 75%),
-    radial-gradient(ellipse 55% 40% at 50% 65%, rgba(0, 225, 185, 0.2) 0%, rgba(12, 58, 42, 0.15) 35%, transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 28%, rgba(36, 120, 85, 0.5) 0%, rgba(18, 64, 44, 0.32) 42%, transparent 75%),
+    radial-gradient(ellipse 55% 40% at 50% 66%, rgba(0, 229, 185, 0.22) 0%, rgba(14, 62, 45, 0.16) 38%, transparent 70%),
     linear-gradient(180deg, #09130e 0%, #0e2017 28%, #142a1f 52%, #0d1912 80%, #070c09 100%) !important;
 }
 

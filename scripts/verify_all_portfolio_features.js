@@ -87,7 +87,7 @@ async function runTestSuiteOnTarget(url, prefix) {
 
     const takeScreenshot = async (name) => {
       try {
-        const p = call('Page.captureScreenshot', { format: 'png', fromSurface: true });
+        const p = call('Page.captureScreenshot', { format: 'png' });
         const res = await Promise.race([
           p,
           new Promise((_, rej) => setTimeout(() => rej(new Error('screenshot timeout')), 4000))

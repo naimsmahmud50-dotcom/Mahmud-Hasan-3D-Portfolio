@@ -19,16 +19,6 @@
   const MH_BYPASS_INITIAL_ENTER_SCREEN = true;
   if (typeof window !== 'undefined') {
     window.__mhBypassLoader = MH_BYPASS_INITIAL_ENTER_SCREEN;
-    if (MH_BYPASS_INITIAL_ENTER_SCREEN) {
-      const ensureBypassClass = () => {
-        if (typeof document !== 'undefined' && document.documentElement && !document.documentElement.classList.contains('mh-bypass-loader')) {
-          document.documentElement.classList.add('mh-bypass-loader');
-        }
-      };
-      ensureBypassClass();
-      const bpInterval = setInterval(ensureBypassClass, 50);
-      setTimeout(() => clearInterval(bpInterval), 5000);
-    }
   }
 
   // =========================================================================
@@ -1422,7 +1412,10 @@
             }
           }
           if (m.fog) {
-            m.fog.density = 0.022;
+            m.fog.density = 0.016;
+            if (m.fog.color && typeof m.fog.color.setHex === 'function') {
+              m.fog.color.setHex(0x0a1c14);
+            }
           }
           if (m.volumetric) {
             if (m.volumetric.opacity) m.volumetric.opacity.value = 0.8;
@@ -1448,7 +1441,16 @@
           const ls = window.__mhScenes.landing.scene;
           ls.visible = true;
           if (ls.environmentIntensity != null) ls.environmentIntensity = 0.85;
-          if (ls.fog) ls.fog.density = 0.022;
+          if (ls.fog) {
+            ls.fog.density = 0.016;
+            if (ls.fog.color && typeof ls.fog.color.setHex === 'function') {
+              ls.fog.color.setHex(0x0a1c14);
+            }
+          }
+          if (ls.fog && ls.fog.color && !ls.background) {
+            ls.background = ls.fog.color.clone();
+          }
+          let dirLight = null;
           ls.traverse(o => {
             if (o.isLight) {
               if (typeof o.layers?.enableAll === 'function') o.layers.enableAll();
@@ -1458,9 +1460,29 @@
                 o.angle = 0.38;
               } else if (o.type === 'DirectionalLight') {
                 o.intensity = 3.8;
+                dirLight = o;
               }
             }
           });
+
+          // Add lush nature ambient fill lights to banish dark void
+          if (dirLight && !ls.getObjectByName('mh-ambient-fill')) {
+            const fill = dirLight.clone();
+            fill.name = 'mh-ambient-fill';
+            fill.position.set(-2, 2, 4);
+            fill.intensity = 1.8;
+            fill.color.setHex(0x38b27a); // emerald nature bounce
+            if (typeof fill.layers?.enableAll === 'function') fill.layers.enableAll();
+            ls.add(fill);
+
+            const skyFill = dirLight.clone();
+            skyFill.name = 'mh-sky-fill';
+            skyFill.position.set(0, 10, 0);
+            skyFill.intensity = 1.4;
+            skyFill.color.setHex(0x48d8a0); // upper sky canopy glow
+            if (typeof skyFill.layers?.enableAll === 'function') skyFill.layers.enableAll();
+            ls.add(skyFill);
+          }
         }
         if (window.__mhScenes.projects && window.__mhScenes.projects.scene) {
           window.__mhScenes.projects.scene.visible = false;
@@ -2896,15 +2918,15 @@
       if (document.getElementById('mh-fast-init-loader') || document.getElementById('mh-direct-glide-shield')) return;
       const fLoader = document.createElement('div');
       fLoader.id = 'mh-fast-init-loader';
-      fLoader.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 28px;border:1px solid rgba(0,229,255,0.22);border-radius:12px;background:rgba(13,14,18,0.85);backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(0,229,255,0.12);"><div style="display:flex;align-items:center;gap:12px;"><div style="width:20px;height:20px;border:2px solid rgba(0,229,255,0.2);border-top-color:#00e5ff;border-radius:50%;animation:mh-spin 0.7s linear infinite;"></div><span style="font-weight:700;letter-spacing:2px;font-size:11px;color:#ebebeb;">INITIALIZING 3D ENVIRONMENT</span></div><div style="font-size:10px;color:#888;letter-spacing:1.5px;">MAHMUD HASAN // PORTFOLIO</div></div><style>@keyframes mh-spin{to{transform:rotate(360deg)}}</style>';
-      (document.body || document.documentElement).appendChild(fLoader);
+      fLoader.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 32px;border:1px solid rgba(0,229,185,0.35);border-radius:14px;background:rgba(10,28,19,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 35px rgba(0,229,185,0.2), inset 0 0 20px rgba(0,229,185,0.06);"><div style="display:flex;align-items:center;gap:12px;"><div style="width:22px;height:22px;border:2px solid rgba(0,229,185,0.25);border-top-color:#00e5b9;border-radius:50%;animation:mh-spin 0.7s linear infinite;"></div><span style="font-weight:700;letter-spacing:2px;font-size:11px;color:#e8f7f0;">INITIALIZING 3D ENVIRONMENT</span></div><div style="font-size:10px;color:#85b59e;letter-spacing:1.5px;">MAHMUD HASAN // PORTFOLIO</div></div><style>@keyframes mh-spin{to{transform:rotate(360deg)}}</style>';
+      (document.documentElement || document.body).appendChild(fLoader);
 
       const dismissFastLoader = () => {
         const el = document.getElementById('mh-fast-init-loader');
         if (el && el.style.opacity !== '0') {
-          el.style.transition = 'opacity 0.25s ease-out';
+          el.style.transition = 'opacity 0.35s ease-out';
           el.style.opacity = '0';
-          setTimeout(() => { try { el.remove(); } catch (_) {} }, 280);
+          setTimeout(() => { try { el.remove(); } catch (_) {} }, 380);
         }
       };
 
@@ -3003,6 +3025,9 @@
   }
 
   function init() {
+    if (MH_BYPASS_INITIAL_ENTER_SCREEN && document.documentElement && !document.documentElement.classList.contains('mh-bypass-loader')) {
+      document.documentElement.classList.add('mh-bypass-loader');
+    }
     setupDirectScrollEngine();
     setupErrorRecoveryGuardian();
     setupLiteNavigation();
